@@ -5,8 +5,7 @@ from pathlib import Path
 
 import yaml
 
-_FRONTMATTER_RE = re.compile(r"^---\s*\n(.*?)\n---\s*\n", re.DOTALL)
-_SEMVER_RE = re.compile(r"^\d+\.\d+\.\d+$")
+from .constants import FRONTMATTER_RE, SEMVER_RE
 
 
 def validate_frontmatter(path: str | Path) -> tuple[bool, str]:
@@ -25,7 +24,7 @@ def validate_frontmatter(path: str | Path) -> tuple[bool, str]:
     except (OSError, UnicodeDecodeError) as e:
         return False, f"Cannot read file: {e}"
 
-    fm_match = _FRONTMATTER_RE.match(content)
+    fm_match = FRONTMATTER_RE.match(content)
     if not fm_match:
         # Check for empty frontmatter (--- followed immediately by ---)
         if content.startswith("---") and "\n---" in content[:10]:
@@ -51,7 +50,7 @@ def validate_frontmatter(path: str | Path) -> tuple[bool, str]:
         return False, f"Missing required field(s): {', '.join(missing)}"
 
     version = str(frontmatter["version"])
-    if not _SEMVER_RE.match(version):
+    if not SEMVER_RE.match(version):
         return False, f"Invalid version '{version}' — must be semver (e.g., 1.0.0)"
 
     return True, "Frontmatter valid"
@@ -77,7 +76,7 @@ def validate_structure(path: str | Path) -> tuple[bool, str]:
         return False, f"Cannot read file: {e}"
 
     # Strip YAML frontmatter first
-    fm_match = _FRONTMATTER_RE.match(content)
+    fm_match = FRONTMATTER_RE.match(content)
     body = content[fm_match.end():] if fm_match else content
 
     # Find all ## headings

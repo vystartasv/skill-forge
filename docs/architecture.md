@@ -102,17 +102,22 @@ forge import-hermes               Migrate existing Hermes skills
 
 ## MVP Scope
 
-- [ ] SQLite schema + registry CRUD
-- [ ] Import script for existing Hermes skills
-- [ ] `forge validate` — frontmatter + structure checks
-- [ ] `forge search` — FTS5 search
-- [ ] `forge list` — categorized listing
-- [ ] `forge status` — health overview
-- [ ] CLI with Click
+- [x] SQLite schema + registry CRUD
+- [x] Import script for existing Hermes skills (149 imported)
+- [x] `forge validate` — frontmatter + structure checks
+- [x] `forge search` — FTS5 search
+- [x] `forge list` — categorized listing
+- [x] `forge status` — health overview
+- [x] `forge inspect` — skill detail view
+- [x] `forge prune` — remove stale skills
+- [x] `forge export` — JSON dump
+- [x] `forge watch` — auto-reimport (with --once for cron)
+- [x] CLI with Click
 
-## Non-MVP (next phase)
+## Post-MVP (shipped in v0.1.0)
 
-- [ ] Automatic publish from agent tool calls
-- [ ] Dependency resolution
-- [ ] auto-updater integration
-- [ ] Skill statistics (usage, success rate)
+These were planned as "next phase" but shipped in the initial release:
+
+- [x] `forge prune` — removes skills whose files no longer exist
+- [x] `forge export` — full JSON export with quality checks
+- [x] `forge watch --once` — cron-friendly auto-reimport

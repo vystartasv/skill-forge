@@ -6,11 +6,8 @@ from typing import Any
 
 import yaml
 
+from .constants import FRONTMATTER_RE
 from .registry import Registry
-
-
-# Frontmatter pattern: starts with ---, ends with ---
-_FRONTMATTER_RE = re.compile(r"^---\s*\n(.*?)\n---\s*\n", re.DOTALL)
 
 
 def _parse_skill_file(path: Path) -> dict[str, Any] | None:
@@ -24,7 +21,7 @@ def _parse_skill_file(path: Path) -> dict[str, Any] | None:
         return None
 
     # Extract frontmatter
-    fm_match = _FRONTMATTER_RE.match(content)
+    fm_match = FRONTMATTER_RE.match(content)
     if not fm_match:
         return None
 

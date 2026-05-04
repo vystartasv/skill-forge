@@ -181,3 +181,38 @@ class TestRegister:
         db = tmp_path / "test.db"
         result = runner.invoke(main, ["register", "/nonexistent/skill.md", "--db-path", str(db)])
         assert result.exit_code == 1
+
+
+class TestPruneExportWatch:
+    """forge prune, export, watch commands."""
+
+    def test_prune(self, runner, skills_dir, tmp_path):
+        db = tmp_path / "test.db"
+        runner.invoke(main, ["import-hermes", "--skills-dir", str(skills_dir), "--db-path", str(db)])
+        result = runner.invoke(main, ["prune", "--db-path", str(db)])
+        assert result.exit_code == 0
+        # Skills still exist, so none pruned
+        assert "No stale" in result.output or "Pruned 0" in result.output
+
+    def test_export(self, runner, skills_dir, tmp_path):
+        db = tmp_path / "test.db"
+        runner.invoke(main, ["import-hermes", "--skills-dir", str(skills_dir), "--db-path", str(db)])
+        result = runner.invoke(main, ["export", "--db-path", str(db)])
+        assert result.exit_code == 0
+        assert "good-skill" in result.output
+
+    def test_export_to_file(self, runner, skills_dir, tmp_path):
+        db = tmp_path / "test.db"
+        out = tmp_path / "export.json"
+        runner.invoke(main, ["import-hermes", "--skills-dir", str(skills_dir), "--db-path", str(db)])
+        result = runner.invoke(main, ["export", "--db-path", str(db), "-o", str(out)])
+        assert result.exit_code == 0
+        assert out.exists()
+
+    def test_watch_once(self, runner, skills_dir, tmp_path):
+        db = tmp_path / "test.db"
+        result = runner.invoke(main, [
+            "watch", "--skills-dir", str(skills_dir), "--db-path", str(db), "--once"
+        ])
+        assert result.exit_code == 0
+        assert "Imported:" in result.output

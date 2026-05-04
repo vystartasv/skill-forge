@@ -282,5 +282,81 @@ def inspect(name, db_path):
                 click.echo(f"    {c['details']}")
 
 
+@main.command()
+@click.option(
+    "--db-path",
+    default=str(Path.home() / ".hermes" / "skill-forge" / "forge.db"),
+    help="Database path",
+)
+def prune(db_path):
+    """Remove skills whose files no longer exist on disk."""
+    registry = _get_registry(db_path)
+    count = registry.prune_stale()
+    if count:
+        click.echo(f"✓ Pruned {count} stale skill(s)")
+    else:
+        click.echo("No stale skills found.")
+
+
+@main.command()
+@click.option(
+    "--db-path",
+    default=str(Path.home() / ".hermes" / "skill-forge" / "forge.db"),
+    help="Database path",
+)
+@click.option("-o", "--output", default=None, help="Write to file instead of stdout")
+def export(db_path, output):
+    """Export registry as JSON."""
+    registry = _get_registry(db_path)
+    data = registry.export_json()
+    if output:
+        Path(output).write_text(data)
+        click.echo(f"✓ Exported to {output}")
+    else:
+        click.echo(data)
+
+
+@main.command()
+@click.option(
+    "--skills-dir",
+    default=str(Path.home() / ".hermes" / "skills"),
+    help="Directory to watch",
+)
+@click.option(
+    "--db-path",
+    default=str(Path.home() / ".hermes" / "skill-forge" / "forge.db"),
+    help="Database path",
+)
+@click.option("-i", "--interval", default=300, help="Poll interval in seconds (default: 300)")
+@click.option("--once", is_flag=True, help="Run import once and exit (for cron)")
+def watch(skills_dir, db_path, interval, once):
+    """Watch skills directory and auto-reimport on changes."""
+    import time
+    from .importer import import_skills
+
+    registry = _get_registry(db_path)
+
+    if once:
+        result = import_skills(registry, skills_dir, verbose=True)
+        click.echo(f"\nImported: {result['imported']}, Skipped: {result['skipped']}, "
+                   f"Failed: {result['failed']}")
+        return
+
+    click.echo(f"Watching: {skills_dir}")
+    click.echo(f"Poll interval: {interval}s (Ctrl+C to stop)")
+
+    try:
+        while True:
+            result = import_skills(registry, skills_dir)
+            if result["imported"] > 0 or result["failed"] > 0:
+                click.echo(f"[{time.strftime('%H:%M:%S')}] "
+                           f"imported={result['imported']} "
+                           f"skipped={result['skipped']} "
+                           f"failed={result['failed']}")
+            time.sleep(interval)
+    except KeyboardInterrupt:
+        click.echo("\nStopped.")
+
+
 if __name__ == "__main__":
     main()

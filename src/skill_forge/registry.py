@@ -220,6 +220,36 @@ class Registry:
         with self._conn() as conn:
             return conn.execute("SELECT COUNT(*) FROM skills").fetchone()[0]
 
+    def prune_stale(self) -> int:
+        """Remove skills whose files no longer exist on disk.
+
+        Returns count of pruned skills.
+        """
+        with self._conn() as conn:
+            rows = conn.execute("SELECT id, name, path FROM skills").fetchall()
+            pruned = 0
+            for row in rows:
+                if not Path(row["path"]).exists():
+                    conn.execute("DELETE FROM skills WHERE id = ?", (row["id"],))
+                    pruned += 1
+            return pruned
+
+    def export_json(self) -> str:
+        """Export entire registry as JSON string."""
+        import json
+        with self._conn() as conn:
+            skills = [dict(r) for r in conn.execute(
+                "SELECT * FROM skills ORDER BY name"
+            ).fetchall()]
+            for s in skills:
+                s["quality_checks"] = [
+                    dict(r) for r in conn.execute(
+                        "SELECT * FROM quality_checks WHERE skill_id = ? ORDER BY check_name, checked_at DESC",
+                        (s["id"],)
+                    ).fetchall()
+                ]
+        return json.dumps(skills, indent=2, default=str)
+
     # ── Quality Checks ─────────────────────────────────────────
 
     def record_quality_check(
@@ -258,8 +288,8 @@ class Registry:
                    FROM quality_checks qc
                    JOIN skills s ON s.id = qc.skill_id
                    WHERE qc.passed = 0
-                     AND qc.checked_at = (
-                       SELECT MAX(checked_at) FROM quality_checks
+                     AND qc.id = (
+                       SELECT MAX(id) FROM quality_checks
                        WHERE skill_id = qc.skill_id AND check_name = qc.check_name
                      )
                    ORDER BY s.name, qc.check_name"""

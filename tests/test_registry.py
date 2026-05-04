@@ -255,3 +255,71 @@ class TestConcurrency:
             reg2 = Registry(db_path)
             skill = reg2.get_skill("shared")
             assert skill is not None
+
+
+class TestPruneExport:
+    """Prune stale skills and JSON export."""
+
+    def test_prune_removes_deleted_files(self, db_path, tmp_path):
+        reg = Registry(db_path)
+        skill_md = tmp_path / "temp-skill" / "SKILL.md"
+        skill_md.parent.mkdir()
+        skill_md.write_text("""---
+name: temp-skill
+description: temp
+version: 1.0.0
+---
+## Trigger
+Test.
+""")
+        from skill_forge.importer import import_skills
+        import_skills(reg, tmp_path)
+        assert reg.skill_count() == 1
+
+        skill_md.unlink()
+        skill_md.parent.rmdir()
+
+        pruned = reg.prune_stale()
+        assert pruned == 1
+        assert reg.skill_count() == 0
+
+    def test_prune_keeps_existing_files(self, db_path, tmp_path):
+        reg = Registry(db_path)
+        skill_md = tmp_path / "keep-skill" / "SKILL.md"
+        skill_md.parent.mkdir()
+        skill_md.write_text("""---
+name: keep-skill
+description: keep
+version: 1.0.0
+---
+## Trigger
+Test.
+""")
+        from skill_forge.importer import import_skills
+        import_skills(reg, tmp_path)
+        pruned = reg.prune_stale()
+        assert pruned == 0
+        assert reg.skill_count() == 1
+
+    def test_export_json(self, db_path, tmp_path):
+        reg = Registry(db_path)
+        skill_md = tmp_path / "exp-skill" / "SKILL.md"
+        skill_md.parent.mkdir()
+        skill_md.write_text("""---
+name: exp-skill
+description: export test
+version: 1.0.0
+---
+## Trigger
+Test.
+""")
+        from skill_forge.importer import import_skills
+        import_skills(reg, tmp_path)
+        reg.record_quality_check(1, "frontmatter", True, "all good")
+
+        import json
+        data = reg.export_json()
+        skills = json.loads(data)
+        assert len(skills) == 1
+        assert skills[0]["name"] == "exp-skill"
+        assert len(skills[0]["quality_checks"]) == 1
